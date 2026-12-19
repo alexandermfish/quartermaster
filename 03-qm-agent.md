@@ -54,6 +54,14 @@ dnsmasq --version | grep -E '(^|[[:space:]])nftset([[:space:]]|$)'
 
 Before reporting enforcement, verify that queries populate both address sets, the selected device increments the reject counters and a second device retains access. Test encrypted DNS and shared destination IPs separately to identify missed blocks and collateral blocking.
 
+### Dynamic DNS sets and MAC enforcement
+
+The agent owns the firewall scripts. Use fixed local templates and validated data only. QM sends opaque device references and resource definitions. Resolve each reference to one approved source MAC on the enrolled LAN. Reject ambiguous or changed bindings and require confirmation. Never infer a person from a MAC. Check that the forwarding path actually exposes the client MAC.
+
+Create managed IPv4 and IPv6 destination sets per resource before configuring dnsmasq-full nftset mappings. DNS answers update those sets dynamically. Match the enrolled LAN, source MAC and destination set in the managed firewall rules. Reconcile changed answers and stale members. Recreate and repopulate sets after reload before declaring coverage. Preserve unrelated rules and router management. Never run script text supplied by QM.
+
+Treat [daily free intervals](02-qm.md#daily-free-access) separately from grants. With trusted time, enable only the matching MAC and resource for the remaining interval using a non-refreshing kernel timeout. A reconnect cannot restart the interval. Remove omitted windows and refuse unknown schedule semantics. Report applied policy revision separately from grant installation.
+
 ### Pairing and trust
 
 1. During pairing the agent generates a random device credential locally and persists it with restricted permissions. Send its digest, a stable pairing request UUID, the one-use code and capabilities to POST /qm/agent/v1/pair over authenticated TLS. QM binds one network and returns agentId and networkId. Store a verifier on QM. On future connections verify the presented credential against that verifier.
@@ -180,7 +188,7 @@ The first complete demonstration is a ten-minute purchase. The first engineering
 | Quartermaster Agent · qm-agent | What is actually installed on this router? | Local observations, last good baseline, applied revision and unacknowledged evidence | Rust, OpenWrt |
 | Viceroy | What have I earned, and what can I spend? | Buddy relationships, pricing, ledger, holds, purchases and the user interface | Java 25, Spring Boot |
 
-The internal codename for the whole ecosystem is `frick`, short for *friction*. Viceroy remains the public name of the time bank and the installable suite. **Intake** is the chosen identity project name. It needs no separate hostname. Bureau can later register as a client. It has no part in running this suite.
+The internal codename for the whole ecosystem is `frick`, short for *friction*. Bureau is the overall project space. Viceroy is the time bank. Intake provides identity on the shared origin. Each application owns its own path and can run without a Bureau service.
 
 Each project can have its own repository, build, tests, migrations and release. Keep the distribution manifest with Viceroy initially. The manifest pins compatible versions and contains no business logic. Each implementation handoff embeds the full master specification. The master sets boundaries, and the service that provides an interface owns its exact contract.
 
@@ -237,7 +245,7 @@ A request accepted by QM is an instruction. A router receipt confirms a local ru
 | Caller → provider | Interface | Failure rule |
 | --- | --- | --- |
 | Browser via Viceroy or QM admin → Intake | OIDC authorisation code with PKCE under /auth | No new login if unavailable. Display the problem without creating local accounts. |
-| Viceroy frontend and external clients → Viceroy | Public HTTPS REST with JSON under /api/v1 | A durable purchase returns 202. Read it again by purchase ID. |
+| Viceroy frontend and external clients → Viceroy | Public HTTPS REST with JSON under /viceroy/api/v1 | A durable purchase returns 202. Read it again by purchase ID. |
 | QM admin UI → QM | REST under /qm/admin/api/v1 with OIDC session and per-network authority | Restrict manual grants and policy approval to administrators. |
 | Viceroy backend → Intake | OAuth 2.0 client credentials over HTTPS for the private QM API | Renew service credentials as required. Both servers validate JWTs using cached public keys. |
 | Viceroy backend → QM | Private unary gRPC via qm.access.v1.AccessService for targets, claims, restriction requests, grants and lookups | Use the saved purchase ID across restarts. A timed-out write has an unknown outcome. |
@@ -260,7 +268,9 @@ The full distribution should offer a server archive with a Compose manifest, set
 
 | Public route | Destination |
 | --- | --- |
-| / and /api/v1/* | Viceroy pages and public REST API, when installed |
+| / | Reserved for the Bureau project space |
+| /viceroy/ | Viceroy pages and assets under this prefix |
+| /viceroy/api/v1/* | Viceroy public REST API |
 | /auth/* | Intake login, discovery and protocol endpoints |
 | /qm/admin/* | QM administrator UI and authenticated REST API |
 | /qm/agent/v1/* | QM pairing and WebSocket routes |
